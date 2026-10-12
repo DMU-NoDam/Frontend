@@ -2,22 +2,16 @@ import { useState } from 'react'
 import { LuArrowLeftRight } from 'react-icons/lu'
 import { useExchangeRate } from '../hooks/use-exchange-rate'
 import { formatMoney, formatRelativeTime, getCurrencyName, getCurrencySymbol } from '../lib/currency'
+import { convertExchangeAmount, toAmountDigits } from '../lib/exchange-conversion'
 import './ToolCard.css'
 import './ExchangeRateCard.css'
 
 const BASE_CURRENCY = 'KRW'
 const DEFAULT_AMOUNT = '10000'
-// 원화·엔화 모두 소수 단위를 쓰지 않으므로 숫자만 받는다
-const AMOUNT_MAX_DIGITS = 12
 
 type Props = {
   // 여행지 통화 (예: JPY)
   target: string
-}
-
-// 입력값에서 숫자만 남기고 앞자리 0을 지운다 ('0012,000' → '12000')
-function toAmountDigits(value: string): string {
-  return value.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, AMOUNT_MAX_DIGITS)
 }
 
 export function ExchangeRateCard({ target }: Props) {
@@ -29,9 +23,8 @@ export function ExchangeRateCard({ target }: Props) {
 
   const from = isReversed ? target : BASE_CURRENCY
   const to = isReversed ? BASE_CURRENCY : target
-  const value = Number(amount || '0')
   // rate = 원화 1당 여행지 통화
-  const converted = data ? (isReversed ? value / data.rate : value * data.rate) : null
+  const converted = data ? convertExchangeAmount(amount, data.rate, isReversed) : null
 
   return (
     <section className="tool-card" aria-labelledby="exchange-card-title">
