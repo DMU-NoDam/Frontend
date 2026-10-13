@@ -2,19 +2,10 @@ import { LuX, LuExternalLink, LuStar, LuClock, LuMapPin } from 'react-icons/lu'
 import { usePlaceDetails } from '../hooks/use-place-details'
 import type { PlaceAuthor } from '../hooks/use-place-details'
 import type { PlaceInfo } from '../types/plan-types'
+import { buildPlaceMapsURL, safeWebURL } from '../lib/place-links'
 import './PlaceDetailsPanel.css'
 
 type Props = { place: PlaceInfo; onClose: () => void }
-
-function safeWebURL(value?: string): string | undefined {
-  if (!value) return undefined
-  try {
-    const url = new URL(value)
-    return ['https:', 'http:'].includes(url.protocol) ? url.href : undefined
-  } catch {
-    return undefined
-  }
-}
 
 function Author({ author }: { author: PlaceAuthor }) {
   const href = safeWebURL(author.uri)
@@ -26,8 +17,6 @@ function Author({ author }: { author: PlaceAuthor }) {
 export function PlaceDetailsPanel({ place, onClose }: Props) {
   const googleId = place.googleId?.trim()
   const { data, isLoading, isError, refetch } = usePlaceDetails(googleId)
-  const linkParams = new URLSearchParams({ api: '1', query: `${place.name} ${place.address}` })
-  if (googleId) linkParams.set('query_place_id', googleId)
 
   return (
     <section className="place-details-panel" aria-label={`${place.name} 장소 상세 정보`}>
@@ -103,7 +92,7 @@ export function PlaceDetailsPanel({ place, onClose }: Props) {
           </>
         )}
       </div>
-      <a className="place-details-panel__link" href={`https://www.google.com/maps/search/?${linkParams}`} target="_blank" rel="noopener noreferrer">
+      <a className="place-details-panel__link" href={buildPlaceMapsURL(place)} target="_blank" rel="noopener noreferrer">
         구글맵에서 전체 정보 보기 <LuExternalLink size={15} aria-hidden="true" />
       </a>
     </section>
