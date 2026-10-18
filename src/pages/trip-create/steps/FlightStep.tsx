@@ -5,6 +5,8 @@ import type {
   FlightInfo,
   TripCreateFormValues,
 } from '@/features/trip/types/trip-types'
+import { getFlightDisplayText, getFlightSectionState } from '@/features/trip/lib/flight-presentation'
+import type { FlightSectionField } from '@/features/trip/lib/flight-presentation'
 import './steps.css'
 
 type Props = {
@@ -13,7 +15,6 @@ type Props = {
   onNext: () => void
 }
 
-type SectionField = 'departFlight' | 'arriveFlight'
 type SavedFlight = FlightInfo | undefined
 
 function FlightSection({
@@ -27,7 +28,7 @@ function FlightSection({
   setValue,
 }: {
   title: string
-  field: SectionField
+  field: FlightSectionField
   savedFlight: SavedFlight
   searchedIata: string
   date: string
@@ -38,12 +39,6 @@ function FlightSection({
   const [inputValue, setInputValue] = useState('')
   const { data, isFetching, isError } = useFlightLookup(searchedIata, date)
   const label = field === 'departFlight' ? '도착' : '출발'
-
-  const getDisplayText = (flight: FlightInfo) => {
-    const airport = field === 'departFlight' ? flight.arrivalAirport : flight.departureAirport
-    const time = field === 'departFlight' ? flight.arrivalTime : flight.departureTime
-    return `${flight.flightIata} · ${airport} · ${time}`
-  }
 
   useEffect(() => {
     if (!data || !searchedIata) return
@@ -57,17 +52,9 @@ function FlightSection({
     })
   }, [data, searchedIata, field, setValue])
 
-  const hasSavedFlight = Boolean(savedFlight)
-  const shouldShowInput = !searchedIata && !hasSavedFlight
-
-  // 이번 조회 결과가 있으면 그것을, 없으면 폼에 저장된 값을 보여준다.
-  // 예전에는 data와 savedFlight를 각각 렌더링해서, 조회 실패(isError) + 저장된 항공편이
-  // 같이 있는 상태에서 결과 카드와 "다시 입력" 버튼이 두 벌씩 나왔다.
-  const displayFlight = data ?? savedFlight
-
-  // 조회를 걸었는데 결과도 에러도 아직 없는 순간에는 아무것도 렌더링되지 않아서
-  // 섹션이 제목만 남고 납작해졌다. 그 구간도 로딩으로 본다.
-  const isPending = isFetching || (!displayFlight && !isError)
+  const { displayFlight, shouldShowInput, isPending } = getFlightSectionState({
+    savedFlight, data, searchedIata, isFetching, isError,
+  })
 
   return (
     <div className="flight-section">
@@ -108,7 +95,7 @@ function FlightSection({
             <div className="flight-result-card">
               <div className="flight-result-row">
                 <span className="flight-result-label">{label}</span>
-                <span>{getDisplayText(displayFlight)}</span>
+                <span>{getFlightDisplayText(displayFlight, field)}</span>
               </div>
             </div>
           )}
