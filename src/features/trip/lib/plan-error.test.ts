@@ -19,6 +19,12 @@ function apiError(status: number, data: unknown): AxiosError {
 }
 
 describe('getPlanEditErrorKind', () => {
+  it.each(['constructor', 'toString', '__proto__', 'hasOwnProperty'])('상속 속성명 %s은 오류 코드가 아니다', (code) => {
+    const error = apiError(409, { code })
+    expect(getPlanEditErrorKind(error)).toBe('unknown')
+    expect(getPlanEditErrorMessage(error)).toBe(getPlanEditErrorMessage(new Error('unknown')))
+  })
+
   it('같은 409라도 body code로 conflict / api-fail을 가른다', () => {
     expect(getPlanEditErrorKind(apiError(409, { code: '0003' }))).toBe('conflict')
     expect(getPlanEditErrorKind(apiError(409, { code: '0007' }))).toBe('api-fail')

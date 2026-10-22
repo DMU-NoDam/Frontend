@@ -28,7 +28,9 @@ export const PLAN_TARGET_MISSING_MESSAGE = MESSAGE['not-found']
 export function getPlanEditErrorKind(error: unknown): PlanEditErrorKind {
   if (!isAxiosError(error)) return 'unknown'
   const code = (error.response?.data as { code?: unknown } | undefined)?.code
-  return (typeof code === 'string' && CODE_TO_KIND[code]) || 'unknown'
+  return typeof code === 'string' && Object.hasOwn(CODE_TO_KIND, code)
+    ? CODE_TO_KIND[code]
+    : 'unknown'
 }
 
 export function getPlanEditErrorMessage(error: unknown): string {
