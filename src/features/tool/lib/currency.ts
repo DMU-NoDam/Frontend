@@ -5,16 +5,20 @@ const CURRENCY_INFO: Record<string, { name: string; symbol: string }> = {
   EUR: { name: '유로', symbol: '€' },
 }
 
+function getCurrencyInfo(code: string) {
+  return Object.hasOwn(CURRENCY_INFO, code) ? CURRENCY_INFO[code] : undefined
+}
+
 export function getCurrencyName(code: string): string {
-  return CURRENCY_INFO[code]?.name ?? code
+  return getCurrencyInfo(code)?.name ?? code
 }
 
 export function getCurrencySymbol(code: string): string {
-  return CURRENCY_INFO[code]?.symbol ?? code
+  return getCurrencyInfo(code)?.symbol ?? code
 }
 
 export function formatMoney(code: string, amount: number): string {
-  const symbol = CURRENCY_INFO[code]?.symbol ?? `${code} `
+  const symbol = getCurrencyInfo(code)?.symbol ?? `${code} `
   return `${symbol}${Math.round(amount).toLocaleString('ko-KR')}`
 }
 

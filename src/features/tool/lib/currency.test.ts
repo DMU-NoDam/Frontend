@@ -2,6 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { formatMoney, formatRelativeTime, getCurrencyName, getCurrencySymbol } from './currency'
 
 describe('getCurrencyName', () => {
+  it.each(['constructor', 'toString', '__proto__', 'hasOwnProperty'])('상속 속성명 %s은 통화 정보가 아니다', (code) => {
+    expect(getCurrencyName(code)).toBe(code)
+    expect(getCurrencySymbol(code)).toBe(code)
+    expect(formatMoney(code, 1000)).toBe(`${code} 1,000`)
+  })
+
   it('아는 통화는 한국어 이름', () => {
     expect(getCurrencyName('KRW')).toBe('대한민국 원화')
     expect(getCurrencyName('JPY')).toBe('일본 엔화')
