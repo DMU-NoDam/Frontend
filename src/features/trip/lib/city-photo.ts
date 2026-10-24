@@ -15,7 +15,7 @@ const PHOTO_BY_CODE: Record<string, string> = Object.fromEntries(
 // 여행의 도시 코드 중 사진이 있는 첫 도시. 도시 코드가 없는 예전 여행은 여행 이름 앞부분으로 찾는다
 export function getCityPhoto(trip: TripSummary): string | undefined {
   for (const code of trip.regionCodes) {
-    if (PHOTO_BY_CODE[code]) return PHOTO_BY_CODE[code]
+    if (Object.hasOwn(PHOTO_BY_CODE, code)) return PHOTO_BY_CODE[code]
   }
   if (trip.regionCodes.length > 0) return undefined
 
