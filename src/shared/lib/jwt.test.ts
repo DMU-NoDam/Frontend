@@ -11,6 +11,11 @@ function token(payload: unknown): string {
 }
 
 describe('decodeJwtPayload', () => {
+  it.each([null, [], ['claim'], true, false, 7, 'payload'].map((payload) => ({ payload })))('JSON $payload가 객체 claim이 아니면 거절한다', ({ payload }) => {
+    expect(decodeJwtPayload(token(payload))).toBeNull()
+    expect(getUserIdFromToken(token(payload))).toBeNull()
+  })
+
   it('payload 를 객체로', () => {
     expect(decodeJwtPayload(token({ sub: '7', role: 'USER' }))).toEqual({ sub: '7', role: 'USER' })
   })
