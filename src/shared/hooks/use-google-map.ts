@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
+import { getCountryMapCenter } from '@/shared/lib/map-center'
 import { waitForGoogleMaps } from '@/shared/lib/google-maps-loader'
 
 export type LatLngLiteral = { lat: number; lng: number }
@@ -59,23 +60,6 @@ export type MapsLibrary = {
   Polyline: new (opts: PolylineOptions) => PolylineInstance
 }
 
-const COUNTRY_CENTERS: Record<string, LatLngLiteral> = {
-  JP: { lat: 35.6762, lng: 139.6503 },
-  US: { lat: 40.7580, lng: -73.9855 },
-  FR: { lat: 48.8566, lng: 2.3522 },
-  IT: { lat: 41.9028, lng: 12.4964 },
-  ES: { lat: 40.4168, lng: -3.7038 },
-  TH: { lat: 13.7563, lng: 100.5018 },
-  VN: { lat: 21.0285, lng: 105.8542 },
-  TW: { lat: 25.0330, lng: 121.5654 },
-  GB: { lat: 51.5074, lng: -0.1278 },
-  DE: { lat: 52.5200, lng: 13.4050 },
-  AU: { lat: -33.8688, lng: 151.2093 },
-  SG: { lat: 1.3521, lng: 103.8198 },
-}
-
-const DEFAULT_CENTER: LatLngLiteral = { lat: 35.6762, lng: 139.6503 }
-
 export function useGoogleMap(
   mapRef: RefObject<HTMLDivElement | null>,
   countryCode?: string,
@@ -105,7 +89,7 @@ export function useGoogleMap(
         ])) as MapsLibrary
         if (cancelled || !mapRef.current) return
 
-        const center = COUNTRY_CENTERS[countryCode ?? ''] ?? DEFAULT_CENTER
+        const center = getCountryMapCenter(countryCode)
         const mapId = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID
 
         const map = new mapsLib.Map(mapRef.current, {
