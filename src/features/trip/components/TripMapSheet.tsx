@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { animate, motion, useMotionValue, useTransform } from 'framer-motion'
 import type { MotionValue } from 'framer-motion'
+import { getDraggedSheetHeight, getSheetSnapTarget } from '../lib/sheet-height'
 import './TripMapSheet.css'
 
 export const SHEET_COLLAPSED = 44
@@ -28,7 +29,6 @@ export function TripMapSheet({
   collapsedPct = SHEET_COLLAPSED,
   expandedPct = SHEET_EXPANDED,
 }: TripMapSheetProps) {
-  const snapMid   = (collapsedPct + expandedPct) / 2
   const height    = useMotionValue(collapsedPct)
   const heightPct = useTransform(height, (v) => `${v}%`)
 
@@ -66,16 +66,16 @@ export function TripMapSheet({
     if (!isDragging.current) return
     const root  = e.currentTarget.closest('.trip-map-sheet') as HTMLElement | null
     const rootH = root?.clientHeight ?? 500
-    const dy    = startY.current - e.clientY
-    const delta = (dy / rootH) * 100
-    const next  = Math.max(collapsedPct, Math.min(expandedPct, startH.current + delta))
+    const next = getDraggedSheetHeight(
+      startH.current, startY.current, e.clientY, rootH, collapsedPct, expandedPct,
+    )
     height.set(next)
   }
 
   function onPointerUp() {
     if (!isDragging.current) return
     isDragging.current = false
-    const target = height.get() >= snapMid ? expandedPct : collapsedPct
+    const target = getSheetSnapTarget(height.get(), collapsedPct, expandedPct)
     animate(height, target, { type: 'spring', stiffness: 280, damping: 50 })
   }
 
