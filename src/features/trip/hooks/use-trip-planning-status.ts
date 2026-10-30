@@ -1,3 +1,4 @@
+import { clearPendingTripForm } from '../lib/pending-trip-storage'
 import { useEffect, useRef, useState } from 'react'
 import { isAxiosError } from 'axios'
 import { useNavigate } from 'react-router-dom'
@@ -146,7 +147,7 @@ export function useTripCreationPipeline(): void {
       if (!isCurrentRun()) return
       if (isAxiosError(err) && err.response?.data?.code === '0002') {
         useTripCreationStore.getState().clear()
-        sessionStorage.removeItem('trip_form_pending')
+        clearPendingTripForm()
         navigate('/trips/create', { replace: true, state: { restartTripCreation: true } })
         return
       }

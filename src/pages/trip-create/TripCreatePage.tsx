@@ -24,12 +24,12 @@ import { PlaceStep } from './steps/PlaceStep'
 import { BudgetStep } from './steps/BudgetStep'
 import { StyleStep } from './steps/StyleStep'
 import { useThemeColor } from '@/shared/hooks/use-theme-color'
-import { parsePendingTripForm, type PendingReadResult } from '@/features/trip/lib/pending-trip-form'
+import type { PendingReadResult } from '@/features/trip/lib/pending-trip-form'
+import { clearPendingTripForm, readPendingTripForm, PENDING_TRIP_KEY } from '@/features/trip/lib/pending-trip-storage'
 import { createUuid } from '@/shared/lib/create-uuid'
 import './TripCreatePage.css'
 
 const TOTAL_STEPS = 9
-const PENDING_KEY = 'trip_form_pending'
 const REDIRECT_KEY = 'pending_redirect'
 const SKIPPABLE_STEPS = new Set([5, 6, 7, 8])
 
@@ -98,7 +98,7 @@ function TripCreateForm() {
   const failureCleanupStarted = useRef(false)
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated)
 
-  const [pendingResult] = useState<PendingReadResult>(() => parsePendingTripForm(sessionStorage.getItem(PENDING_KEY)))
+  const [pendingResult] = useState<PendingReadResult>(readPendingTripForm)
   const pendingValues = pendingResult.ok ? pendingResult.values : {}
   const hasPendingData = pendingResult.ok && Object.keys(pendingValues).length > 0
 
@@ -157,7 +157,7 @@ function TripCreateForm() {
     // 생성 상태는 먼저 지워 삭제 중 파이프라인이 다시 시작되지 않게 한다.
     clearTripCreation()
     resetMutation()
-    sessionStorage.removeItem(PENDING_KEY)
+    clearPendingTripForm()
 
     const cleanup = async () => {
       try {
@@ -202,7 +202,7 @@ function TripCreateForm() {
 
   const onSubmit = (values: TripCreateFormValues) => {
     if (!isAuthenticated) {
-      sessionStorage.setItem(PENDING_KEY, JSON.stringify(values))
+      sessionStorage.setItem(PENDING_TRIP_KEY, JSON.stringify(values))
       sessionStorage.setItem(REDIRECT_KEY, '/trips/create')
       navigate('/login')
       return
@@ -210,7 +210,7 @@ function TripCreateForm() {
 
     mutate(mapFormToRequest(values), {
       onSuccess: (res) => {
-        sessionStorage.removeItem(PENDING_KEY)
+        clearPendingTripForm()
         const id = String(res.body.id)
         if (!id) return
         startTripCreation(id)
