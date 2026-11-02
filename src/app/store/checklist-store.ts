@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import type { ChecklistItem } from '@/features/tool/types/tool-types'
+import { getStoredChecklist, restoreChecklistItems } from '@/features/tool/lib/checklist-storage'
 
 const DEFAULT_LABELS = ['여권', '충전기', '세면도구', '어댑터', '상비약']
 
@@ -26,7 +27,7 @@ export const useChecklistStore = create<ChecklistState>()(
         set((s) => ({
           itemsByTrip: {
             ...s.itemsByTrip,
-            [tripId]: fn(s.itemsByTrip[tripId] ?? createDefaultChecklist()),
+            [tripId]: fn(getStoredChecklist(s.itemsByTrip, tripId) ?? createDefaultChecklist()),
           },
         }))
 
@@ -48,6 +49,8 @@ export const useChecklistStore = create<ChecklistState>()(
     {
       name: 'arubi-checklist',
       storage: createJSONStorage(() => localStorage),
+      partialize: (state) => ({ itemsByTrip: state.itemsByTrip }),
+      merge: (persisted, current) => ({ ...current, itemsByTrip: restoreChecklistItems(persisted) }),
     },
   ),
 )
