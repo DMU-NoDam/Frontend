@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { getCountryMapCenter } from '@/shared/lib/map-center'
 import { waitForGoogleMaps } from '@/shared/lib/google-maps-loader'
+import { withTimeout } from '@/shared/lib/with-timeout'
 
 export type LatLngLiteral = { lat: number; lng: number }
 
@@ -81,12 +82,9 @@ export function useGoogleMap(
         if (cancelled || !mapRef.current) return
 
         const importLib = window.google!.maps.importLibrary as (lib: string) => Promise<unknown>
-        const mapsLib = (await Promise.race([
-          importLib('maps'),
-          new Promise<never>((_, reject) =>
-            setTimeout(() => reject(new Error('Maps library load timeout (15s)')), 15_000),
-          ),
-        ])) as MapsLibrary
+        const mapsLib = await withTimeout(
+          importLib('maps'), 15_000, 'Maps library load timeout (15s)',
+        ) as MapsLibrary
         if (cancelled || !mapRef.current) return
 
         const center = getCountryMapCenter(countryCode)
