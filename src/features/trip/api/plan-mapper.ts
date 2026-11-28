@@ -55,19 +55,27 @@ const THEME_META: Record<TripThemeType, {
   },
 }
 
-const getUniqueDayCount = (plans: PlacePlan[]) =>
-  new Set(plans.map((p) => p.date)).size
+// 날짜 수와 이동 합계를 한 번 순회해 계산한다. 초 합계를 분으로 반올림한다.
+function getPlanMetrics(plans: PlacePlan[]) {
+  const dates = new Set<string>()
+  let totalSeconds = 0
+  let totalDistanceMeters = 0
 
-const getTransports = (plans: PlacePlan[]): Transport[] =>
-  plans.map((p) => p.fromTransport).filter(Boolean) as Transport[]
+  for (const plan of plans) {
+    dates.add(plan.date)
+    if (!plan.fromTransport) continue
+    totalSeconds += plan.fromTransport.takeTime
+    totalDistanceMeters += plan.fromTransport.totalDistanceMeters
+  }
 
-const getTotalMoveMinutes = (plans: PlacePlan[]) => {
-  const totalSeconds = getTransports(plans).reduce((sum, t) => sum + t.takeTime, 0)
-  return Math.round(totalSeconds / 60)
+  return {
+    dayCount: dates.size,
+    nightCount: Math.max(dates.size - 1, 0),
+    scheduleCount: plans.length,
+    totalMoveMinutes: Math.round(totalSeconds / 60),
+    totalDistanceMeters,
+  }
 }
-
-const getTotalDistanceMeters = (plans: PlacePlan[]) =>
-  getTransports(plans).reduce((sum, t) => sum + t.totalDistanceMeters, 0)
 
 // ── Raw API → Domain mapping ──────────────────────────────────
 
@@ -186,7 +194,6 @@ export const mapPlanListToThemeCards = (datePlans: DatePlan[]): PlanThemeCard[] 
 
   return THEME_ORDER.filter((theme) => body[theme]?.length).map((theme) => {
     const plans = body[theme] ?? []
-    const dayCount = getUniqueDayCount(plans)
     const meta = THEME_META[theme]
 
     return {
@@ -195,11 +202,7 @@ export const mapPlanListToThemeCards = (datePlans: DatePlan[]): PlanThemeCard[] 
       subtitle: meta.subtitle,
       emojis: meta.emojis,
       plans,
-      dayCount,
-      nightCount: Math.max(dayCount - 1, 0),
-      scheduleCount: plans.length,
-      totalMoveMinutes: getTotalMoveMinutes(plans),
-      totalDistanceMeters: getTotalDistanceMeters(plans),
+      ...getPlanMetrics(plans),
       summary: meta.summary,
     }
   })
