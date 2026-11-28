@@ -103,17 +103,21 @@ export function applyRouteInfoToPlans(
 ): PlanListResponse {
   let changed = false
 
-  const datePlans = plans.datePlans.map((datePlan) => ({
-    ...datePlan,
-    plans: datePlan.plans.map((plan) => {
+  const datePlans = plans.datePlans.map((datePlan) => {
+    let dateChanged = false
+    const updatedPlans = datePlan.plans.map((plan) => {
       const { fromTransport } = plan
       if (!fromTransport || fromTransport.id !== transportId) return plan
       if (fromTransport.routeInfo !== null) return plan
 
-      changed = true
+      dateChanged = true
       return { ...plan, fromTransport: { ...fromTransport, routeInfo } }
-    }),
-  }))
+    })
+
+    if (!dateChanged) return datePlan
+    changed = true
+    return { ...datePlan, plans: updatedPlans }
+  })
 
   return changed ? { ...plans, datePlans } : plans
 }
