@@ -1,4 +1,4 @@
-import { CITIES_BY_COUNTRY } from '../data/cities'
+import { findCityByTripName } from './trip-city'
 import type { TripSummary } from '../types/trip-types'
 
 // 여행 카드 배경 사진: src/assets/city/<도시 코드>.jpg (예: jp-osaka.jpg)
@@ -12,8 +12,6 @@ const PHOTO_BY_CODE: Record<string, string> = Object.fromEntries(
   Object.entries(photoModules).map(([path, url]) => [path.split('/').pop()!.replace(/\.jpg$/, ''), url]),
 )
 
-const ALL_CITIES = Object.values(CITIES_BY_COUNTRY).flat()
-
 // 여행의 도시 코드 중 사진이 있는 첫 도시. 도시 코드가 없는 예전 여행은 여행 이름 앞부분으로 찾는다
 export function getCityPhoto(trip: TripSummary): string | undefined {
   for (const code of trip.regionCodes) {
@@ -21,8 +19,6 @@ export function getCityPhoto(trip: TripSummary): string | undefined {
   }
   if (trip.regionCodes.length > 0) return undefined
 
-  const city = ALL_CITIES
-    .filter((c) => trip.name.startsWith(c.name))
-    .sort((a, b) => b.name.length - a.name.length)[0]
+  const city = findCityByTripName(trip.name)
   return city ? PHOTO_BY_CODE[city.id] : undefined
 }

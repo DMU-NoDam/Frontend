@@ -1,4 +1,4 @@
-import { CITIES_BY_COUNTRY } from '../data/cities'
+import { findTripCity } from './trip-city'
 import type { TripSummary } from '../types/trip-types'
 
 // 여행 카드 탑승권에 적는 도착 공항 (도시 코드 → 그 도시로 갈 때 주로 내리는 공항의 IATA 코드)
@@ -54,8 +54,6 @@ const AIRPORT_BY_CITY: Record<string, string> = {
   'jp-miyakojima': 'MMY',
 }
 
-const ALL_CITIES = Object.values(CITIES_BY_COUNTRY).flat()
-
 export type TripDestination = {
   cityName: string
   // 공항을 모르는 도시면 null
@@ -64,9 +62,7 @@ export type TripDestination = {
 
 // 여행의 첫 도시와 도착 공항. 도시 코드가 없는 예전 여행은 여행 이름 앞부분으로 찾고, 못 찾으면 null
 export function getTripDestination(trip: TripSummary): TripDestination | null {
-  const city =
-    ALL_CITIES.find((c) => c.id === trip.regionCodes[0]) ??
-    ALL_CITIES.filter((c) => trip.name.startsWith(c.name)).sort((a, b) => b.name.length - a.name.length)[0]
+  const city = findTripCity(trip)
   if (!city) return null
   return { cityName: city.name, airport: AIRPORT_BY_CITY[city.id] ?? null }
 }
