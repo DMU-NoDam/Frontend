@@ -4,35 +4,25 @@ import { useNavigate } from 'react-router-dom'
 import { tripApi } from '../api/trip-api'
 import { useAuthStore } from '@/app/store/auth-store'
 import { useTripCreationStore } from '@/app/store/trip-creation-store'
-import type { PlanStatus, PlanStepResult } from '../types/trip-types'
-
-const PIPELINE_TIMEOUT_MS = 30 * 60 * 1000
+import {
+  pipelineTimeoutDelay,
+  resolveCreationStatus,
+  stepFor,
+  type PipelineStepName,
+} from '../lib/trip-pipeline'
+import type { PlanStepResult } from '../types/trip-types'
 
 // 락 해제 대기 간격. 상시 폴링이 아니다 — 이전 단계 요청이 서버에서 아직 돌고 있는데
 // 새로고침 등으로 그 응답을 놓친 복귀 경로에서만 돈다. 정상 흐름에서는 각 단계가 동기 응답을
 // 주므로 이 분기에 들어오지 않는다.
 const LOCK_RECHECK_INTERVAL_MS = 5000
 
-// 백엔드 파이프라인:
-//   null -> date-plans -> CREATED/FIXED_PLANNED -> place-plans -> AI_PLANNED
-//        -> transport-plans -> TRANSPORT_PLANNED (완료)
-// 백엔드가 동기라(89a8429) 각 단계는 작업이 끝난 뒤 응답한다. 그래서 성공 후의 planStatus를
-// 서버에 다시 묻지 않고 `to`로 그대로 알 수 있다 — 단계 사이 폴링이 필요 없는 이유다.
-const PIPELINE: {
-  from: (PlanStatus | null)[]
-  run: (tripId: string) => Promise<PlanStepResult>
-  to: PlanStatus
-}[] = [
-  { from: [null], run: tripApi.generateDatePlans, to: 'CREATED' },
-  // FIXED_PLANNED = AI 일정 생성 중 실패해 멈춘 상태. 같은 단계를 다시 호출하면
-  // 백엔드가 고정 일정은 건너뛰고 AI 일정만 재생성한다.
-  { from: ['CREATED', 'FIXED_PLANNED'], run: tripApi.generatePlacePlans, to: 'AI_PLANNED' },
-  { from: ['AI_PLANNED'], run: tripApi.generateTransportPlans, to: 'TRANSPORT_PLANNED' },
-]
-
-// 남은 단계가 없으면 null = 일정 완성 (TRANSPORT_PLANNED, 또는 완성 후 수정 중인 EDIT)
-const stepFor = (planStatus: PlanStatus | null) =>
-  PIPELINE.find((step) => step.from.includes(planStatus)) ?? null
+// 단계 순서와 전이는 lib/trip-pipeline 의 PIPELINE 참고
+const RUN_STEP: Record<PipelineStepName, (tripId: string) => Promise<PlanStepResult>> = {
+  'date-plans': tripApi.generateDatePlans,
+  'place-plans': tripApi.generatePlacePlans,
+  'transport-plans': tripApi.generateTransportPlans,
+}
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
@@ -87,8 +77,7 @@ export function useTripCreationPipeline(): void {
   useEffect(() => {
     if (!startedAt) return
 
-    const remaining = PIPELINE_TIMEOUT_MS - (Date.now() - startedAt)
-    const timer = setTimeout(() => setIsTimedOut(true), remaining > 0 ? remaining : 0)
+    const timer = setTimeout(() => setIsTimedOut(true), pipelineTimeoutDelay(startedAt, Date.now()))
     return () => clearTimeout(timer)
   }, [startedAt])
 
@@ -135,7 +124,7 @@ export function useTripCreationPipeline(): void {
           return
         }
 
-        const result = await step.run(tripId)
+        const result = await RUN_STEP[step.name](tripId)
         if (!isCurrent()) return
 
         // 락에 막혀 이 단계가 실제로는 실행되지 않았다. 위 대기 분기로 넘긴다.
@@ -171,15 +160,6 @@ export function useTripCreationPipeline(): void {
     // 않는다 — 지역 state는 마운트 시 전부 false라 persist된 failed를 pending으로 되돌려버린다.
     if (startedRunRef.current !== runKey) return
 
-    // 파이프라인 오류는 pending이 아니라 failed다 — pending으로 두면 실패해도 로딩 화면이
-    // 계속 걸린다 (TripCreatePage가 pending을 "생성 중"으로 읽는다).
-    const status = isTimedOut
-      ? 'timeout'
-      : isPipelineError
-        ? 'failed'
-        : isDone
-          ? 'done'
-          : 'pending'
-    setStatus(status, isPipelineError)
+    setStatus(resolveCreationStatus({ isTimedOut, isPipelineError, isDone }), isPipelineError)
   }, [tripId, runKey, isTimedOut, isDone, isPipelineError, setStatus])
 }
