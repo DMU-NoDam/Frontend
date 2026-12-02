@@ -3,6 +3,7 @@ import { LuCloudSun, LuMapPin, LuMoon, LuSun } from 'react-icons/lu'
 import { useDayWeather } from '../hooks/use-weather'
 import { getWeatherLabel } from '../lib/weather-code'
 import type { TripLocation } from '../lib/trip-location'
+import { formatDateLabel } from '../lib/weather-presentation'
 import './WeatherHeader.css'
 
 type Props = {
@@ -20,16 +21,6 @@ const EMPTY_SLOTS = [
   { label: '오후', Icon: LuCloudSun },
   { label: '밤', Icon: LuMoon },
 ]
-
-function formatDateLabel(date: string): string {
-  const [year, month, day] = date.split('-').map(Number)
-  // 'yyyy-MM-dd'를 new Date()에 그대로 넣으면 UTC로 해석돼 요일이 하루 밀릴 수 있다
-  return new Date(year, month - 1, day).toLocaleDateString('ko-KR', {
-    month: 'long',
-    day: 'numeric',
-    weekday: 'long',
-  })
-}
 
 export function WeatherHeader({ location, tripSwitcher, date, isTripsLoading }: Props) {
   const { day: today, current, isLoading, isError } = useDayWeather(location?.cityName, date)
