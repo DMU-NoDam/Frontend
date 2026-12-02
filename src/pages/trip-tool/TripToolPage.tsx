@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useTrips } from '@/features/trip/hooks/use-trips'
-import { getUpcomingFixedTrips, isTripActive } from '@/features/trip/lib/trip-date'
+import { getUpcomingFixedTrips } from '@/features/trip/lib/trip-date'
 import { TripMapSheet } from '@/features/trip/components/TripMapSheet'
 import { WeatherHeader } from '@/features/tool/components/WeatherHeader'
 import { TripSwitcher } from '@/features/tool/components/TripSwitcher'
@@ -16,19 +16,12 @@ import { useThemeColor } from '@/shared/hooks/use-theme-color'
 import importantIcon from '@/assets/memo-icon/important.png'
 import shoppingIcon from '@/assets/memo-icon/shopping.png'
 import { TabBar } from '@/shared/ui/tab-bar/TabBar'
+import { getLocalToday, selectToolTrip, updateToolSearchParam } from '@/features/tool/lib/tool-selection'
 import './TripToolPage.css'
 
 // Figma: 시트가 화면의 2/3 정도를 덮고 위에 날씨가 보인다
 const SHEET_COLLAPSED_PCT = 64
 const SHEET_EXPANDED_PCT = 90
-
-// toISOString()은 UTC라 한국 시간 오전 9시 전에는 어제 날짜가 나온다
-function getLocalToday(): string {
-  const now = new Date()
-  const month = String(now.getMonth() + 1).padStart(2, '0')
-  const day = String(now.getDate()).padStart(2, '0')
-  return `${now.getFullYear()}-${month}-${day}`
-}
 
 export function TripToolPage() {
   const navigate = useNavigate()
@@ -40,21 +33,13 @@ export function TripToolPage() {
   const upcomingTrips = useMemo(() => getUpcomingFixedTrips(trips), [trips])
   // 고른 여행(?trip=)이 없거나 목록에 없으면 홈과 같은 규칙: 진행 중인 확정 여행 → 가장 가까운 확정 여행
   const selectedTripId = searchParams.get('trip')
-  const trip =
-    upcomingTrips.find((t) => t.id === selectedTripId) ??
-    upcomingTrips.find((t) => isTripActive(t.startDate, t.endDate)) ??
-    upcomingTrips[0]
+  const trip = selectToolTrip(upcomingTrips, selectedTripId)
   const location = trip ? getTripLocation(trip) : null
 
   // 다른 query parameter(scene 등)는 그대로 둔다
   const updateSearchParam = (key: string, value: string | null) => {
     setSearchParams(
-      (prev) => {
-        const next = new URLSearchParams(prev)
-        if (value === null) next.delete(key)
-        else next.set(key, value)
-        return next
-      },
+      (prev) => updateToolSearchParam(prev, key, value),
       { replace: true },
     )
   }

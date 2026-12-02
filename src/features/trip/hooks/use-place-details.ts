@@ -1,27 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { waitForGoogleMaps } from '@/shared/lib/google-maps-loader'
+import { mapPlaceDetails } from '../lib/place-details-mapper'
+import type { PlaceDetails } from '../lib/place-details-mapper'
+export type { PlaceAuthor } from '../lib/place-details-mapper'
 
-export type PlaceAuthor = { displayName: string; uri?: string }
-type PlacePhoto = {
-  authorAttributions: PlaceAuthor[]
-  getURI(options: { maxWidth: number; maxHeight: number }): string
-}
-type PlaceReview = {
-  authorAttribution?: PlaceAuthor
-  rating?: number
-  text?: string
-  relativePublishTimeDescription?: string
-}
-type PlaceDetails = {
-  displayName?: string | null
-  formattedAddress?: string | null
-  rating?: number | null
-  userRatingCount?: number | null
-  regularOpeningHours?: { weekdayDescriptions: string[] } | null
-  photos?: PlacePhoto[]
-  reviews?: PlaceReview[]
-  attributions?: { provider?: string; providerURI?: string }[]
-}
 type GooglePlace = PlaceDetails & {
   fetchFields(options: { fields: string[] }): Promise<unknown>
 }
@@ -45,19 +27,7 @@ export function usePlaceDetails(googleId: string | undefined) {
       await place.fetchFields({
         fields: ['displayName', 'formattedAddress', 'rating', 'userRatingCount', 'regularOpeningHours', 'photos', 'reviews'],
       })
-      return {
-        name: place.displayName,
-        address: place.formattedAddress,
-        rating: place.rating,
-        ratingCount: place.userRatingCount,
-        hours: place.regularOpeningHours?.weekdayDescriptions ?? [],
-        photos: (place.photos ?? []).slice(0, 6).map((photo) => ({
-          url: photo.getURI({ maxWidth: 800, maxHeight: 600 }),
-          authors: photo.authorAttributions,
-        })),
-        reviews: place.reviews ?? [],
-        attributions: place.attributions ?? [],
-      }
+      return mapPlaceDetails(place)
     },
   })
 }

@@ -3,41 +3,11 @@ import { AnimatePresence, Reorder, motion, useDragControls, useReducedMotion } f
 import { LuGripVertical, LuPlus, LuSparkles, LuTrash2 } from 'react-icons/lu'
 import { sortPlansByOrder } from '../lib/plan-order'
 import type { PlacePlan, Transport } from '../types/plan-types'
+import { formatDateLabel, formatDistance, formatDuration, getSortedDates, groupByDate } from '../lib/schedule-presentation'
 import './TripScheduleView.css'
 
 // 여닫는 동작에 쓰는 ease-out. 열릴 때 빠르게 나왔다가 끝에서 부드럽게 멈춘다
 const EASE_OUT = [0.33, 1, 0.68, 1] as const
-
-function formatDistance(meters: number): string {
-  return meters >= 1000 ? `${(meters / 1000).toFixed(1)}km` : `${meters}m`
-}
-
-function formatDuration(seconds: number): string {
-  const m = Math.round(seconds / 60)
-  if (m < 60) return `${m}분`
-  const h = Math.floor(m / 60)
-  const rem = m % 60
-  return rem === 0 ? `${h}시간` : `${h}시간 ${rem}분`
-}
-
-function getSortedDates(plans: PlacePlan[]): string[] {
-  return [...new Set(plans.map((p) => p.date))].sort()
-}
-
-function groupByDate(plans: PlacePlan[]): Map<string, PlacePlan[]> {
-  const map = new Map<string, PlacePlan[]>()
-  for (const plan of plans) {
-    const arr = map.get(plan.date) ?? []
-    arr.push(plan)
-    map.set(plan.date, arr)
-  }
-  return map
-}
-
-function formatDateLabel(date: string): string {
-  const d = new Date(date + 'T00:00:00')
-  return `${d.getMonth() + 1}월 ${d.getDate()}일`
-}
 
 function TransportRow({
   transport,
