@@ -1,72 +1,73 @@
 import clsx from 'clsx'
-import { LuMoon, LuUsers } from 'react-icons/lu'
+import { getCityPhoto } from '../lib/city-photo'
+import { getTripDestination } from '../lib/city-airport'
+import { getDdayLabel, isTripActive } from '../lib/trip-date'
 import type { TripSummary } from '../types/trip-types'
 import './TripCard.css'
 
-type Props = { trip: TripSummary; isPast?: boolean }
+type Props = { trip: TripSummary }
 
-function calcDday(startDate: string): string {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  const start = new Date(startDate)
-  start.setHours(0, 0, 0, 0)
-  const diff = Math.ceil((start.getTime() - today.getTime()) / (1000 * 60 * 60 * 24))
-  if (diff === 0) return 'D-Day'
-  if (diff > 0) return `D-${diff}`
-  return `D+${Math.abs(diff)}`
+const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
+
+// 'yyyy-MM-dd' → '11.02(월)'. new Date('yyyy-MM-dd')는 UTC로 읽혀 요일이 밀릴 수 있어 연·월·일로 만든다
+function formatDayWithWeekday(date: string): string {
+  const [year, month, day] = date.split('-').map(Number)
+  const weekday = WEEKDAYS[new Date(year, month - 1, day).getDay()]
+  return `${String(month).padStart(2, '0')}.${String(day).padStart(2, '0')}(${weekday})`
 }
 
-function formatEndDate(endDate: string): string {
-  return endDate.replace(/-/g, '.')
+// 'yyyy-MM-dd' → '11.02'
+function formatMonthDay(date: string): string {
+  const [, month, day] = date.split('-')
+  return `${month}.${day}`
 }
 
-function calcDuration(startDate: string, endDate: string): string {
-  const nights = Math.round(
-    (new Date(endDate).getTime() - new Date(startDate).getTime()) / (1000 * 60 * 60 * 24),
-  )
-  return `${nights}박${nights + 1}일`
+// 출발일이면 '오늘 출발', 여행 중이면 '여행 중', 아니면 D-day
+function getDepartureLabel(trip: TripSummary): string {
+  const dday = getDdayLabel(trip.startDate)
+  if (dday === 'D-Day') return '오늘 출발'
+  return isTripActive(trip.startDate, trip.endDate) ? '여행 중' : dday
 }
 
-const VARIANT_COUNT = 5
-
-export function TripCard({ trip, isPast = false }: Props) {
-  const badge = isPast ? formatEndDate(trip.endDate) : calcDday(trip.startDate)
-  const duration = calcDuration(trip.startDate, trip.endDate)
-  const numericId = Number.parseInt(trip.id, 10)
-  const variant = (Number.isNaN(numericId) ? 0 : numericId) % VARIANT_COUNT
-  // 여행 목록 응답에는 일정 생성 진행도가 없다(planCreated 삭제됨). 생성 중 표시는
-  // TripGenerationWatcher의 전체화면 오버레이가 담당하므로 카드에서는 확정 여부만 보여준다.
-  const status = trip.fixed ? '확정' : '확정 전'
+// 여행 카드 : 홈 스크랩북과 같은 탑승권 모양.
+// 왼쪽 도시 사진 | 여행 이름 · ICN → 도착 공항 · 날짜 · D-day | 절취선 오른쪽에 출발일과 확정 여부
+export function TripCard({ trip }: Props) {
+  const photo = getCityPhoto(trip)
+  const destination = getTripDestination(trip)
+  const departure = getDepartureLabel(trip)
 
   return (
-    <article
-      className={clsx('trip-card', isPast && 'trip-card--past')}
-      data-variant={isPast ? undefined : variant}
-      aria-label={trip.name}
-    >
-      <div className="trip-card__overlay" aria-hidden="true" />
-      <div className="trip-card__badges">
-        <span
-          className={clsx('trip-card__status', !trip.fixed && 'trip-card__status--draft')}
-        >
-          {status}
-        </span>
-        <span className="trip-card__dday">{badge}</span>
+    <article className="trip-card" aria-label={trip.name}>
+      <div className="trip-card__photo">
+        {photo && <img src={photo} alt="" loading="lazy" decoding="async" />}
       </div>
-      <div className="trip-card__body">
-        <div className="trip-card__title-row">
-          <span className="trip-card__site">{trip.name}</span>
-        </div>
-        <div className="trip-card__meta">
-          <span className="trip-card__meta-item">
-            <LuMoon size={14} aria-hidden="true" />
-            {duration}
+
+      <div className="trip-card__main">
+        <span className="trip-card__name">{trip.name}</span>
+        {destination?.airport ? (
+          <span className="trip-card__route">
+            ICN <span className="trip-card__arrow">→</span> {destination.airport}
           </span>
-          <span className="trip-card__meta-item">
-            <LuUsers size={14} aria-hidden="true" />
-            {trip.personCount}명
+        ) : (
+          // 공항을 모르는 도시는 공항 코드 대신 도시 이름을 적는다
+          <span className="trip-card__route trip-card__route--city">
+            ICN <span className="trip-card__arrow">→</span> {destination?.cityName ?? trip.name}
           </span>
-        </div>
+        )}
+        <span className="trip-card__period">
+          {formatDayWithWeekday(trip.startDate)} – {formatDayWithWeekday(trip.endDate)}
+        </span>
+        <span className={clsx('trip-card__dday', departure === '오늘 출발' && 'trip-card__dday--today')}>
+          {departure}
+        </span>
+      </div>
+
+      <div className="trip-card__stub">
+        <small>DEP</small>
+        <b>{formatMonthDay(trip.startDate)}</b>
+        <span className={clsx('trip-card__status', !trip.fixed && 'trip-card__status--draft')}>
+          {trip.fixed ? '✓ 확정' : '확정 전'}
+        </span>
       </div>
     </article>
   )

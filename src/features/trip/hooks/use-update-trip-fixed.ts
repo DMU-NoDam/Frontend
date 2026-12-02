@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { tripApi } from '../api/trip-api'
-import { tripKeys } from '../query/trip-keys'
+import { invalidateTripSummary } from '../query/invalidate-trip-summary'
 
 type UpdateTripFixedVariables = {
   tripId: string
@@ -14,8 +14,7 @@ export function useUpdateTripFixed() {
     mutationFn: ({ tripId, fixed }: UpdateTripFixedVariables) =>
       tripApi.updateTripFixed(tripId, fixed),
     onSuccess: (_data, { tripId }) => {
-      queryClient.invalidateQueries({ queryKey: tripKeys.list() })
-      queryClient.invalidateQueries({ queryKey: tripKeys.detail(tripId) })
+      invalidateTripSummary(queryClient, tripId)
     },
   })
 }

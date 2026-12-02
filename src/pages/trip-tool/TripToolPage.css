@@ -1,0 +1,196 @@
+.trip-tool-page {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+}
+
+/* 날씨가 없을 때 헤더 뒤 배경 : 맑은 분홍 하늘. 글씨는 진한 자주색이라 밝은 하늘에서도 읽힌다 */
+.trip-tool-page__hero {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: linear-gradient(180deg, #ff9ec0 0%, #ffc3d8 42%, #ffe6ef 100%);
+}
+
+.trip-tool-page__sun {
+  position: absolute;
+  top: 112px;
+  right: 14px;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6e5 0 52%, rgba(255, 246, 229, 0) 72%);
+  box-shadow: 0 0 60px 22px rgba(255, 240, 220, 0.55);
+  animation: trip-tool-sun 6s ease-in-out infinite;
+}
+
+/* 구름 : 둥근 몸통 위에 동그라미 두 개를 얹는다 */
+.trip-tool-page__cloud {
+  position: absolute;
+  height: 30px;
+  border-radius: 999px;
+  background: #ffffff;
+  animation: trip-tool-cloud ease-in-out infinite;
+}
+
+.trip-tool-page__cloud::before,
+.trip-tool-page__cloud::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  background: inherit;
+}
+
+.trip-tool-page__cloud::before {
+  left: 16%;
+  top: -55%;
+  width: 46%;
+  aspect-ratio: 1;
+}
+
+.trip-tool-page__cloud::after {
+  left: 50%;
+  top: -32%;
+  width: 34%;
+  aspect-ratio: 1;
+}
+
+/* 해 앞을 지나가는 구름 */
+.trip-tool-page__cloud--1 {
+  top: 176px;
+  left: 70%;
+  width: 104px;
+  opacity: 0.92;
+  animation-duration: 18s;
+}
+
+.trip-tool-page__cloud--2 {
+  top: 238px;
+  left: 4%;
+  width: 84px;
+  height: 24px;
+  opacity: 0.7;
+  animation-duration: 24s;
+  animation-delay: -8s;
+}
+
+.trip-tool-page__cloud--3 {
+  top: 30px;
+  left: 50%;
+  width: 64px;
+  height: 18px;
+  opacity: 0.55;
+  animation-duration: 30s;
+  animation-delay: -15s;
+}
+
+@keyframes trip-tool-sun {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+/* 제자리에서 좌우로 천천히 떠다닌다 */
+@keyframes trip-tool-cloud {
+  50% {
+    transform: translateX(28px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trip-tool-page__sun,
+  .trip-tool-page__cloud {
+    animation: none;
+  }
+}
+
+.trip-tool-page__cards {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 16px 24px;
+  scrollbar-width: none;
+  touch-action: pan-y;
+  cursor: auto;
+}
+
+.trip-tool-page__cards::-webkit-scrollbar {
+  display: none;
+}
+
+/* 확정 여행이 없을 때 메모장·체크리스트 자리의 안내 카드 (.tool-card 모양 위에 가로 배치) */
+.trip-tool-page__intro {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
+/* 메모 3D 아이콘 두 장을 살짝 겹쳐 놓는다 */
+.trip-tool-page__intro-icons {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.trip-tool-page__intro-icons img {
+  width: 40px;
+  height: 40px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
+
+.trip-tool-page__intro-icons img + img {
+  margin-left: -12px;
+  transform: rotate(8deg);
+}
+
+.trip-tool-page__intro-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.trip-tool-page__intro-text h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+  color: #000000;
+}
+
+.trip-tool-page__intro-text p {
+  margin: 2px 0 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: #71727a;
+  word-break: keep-all;
+}
+
+/* 환율 카드의 방향 전환 버튼처럼 연분홍 바탕 */
+.trip-tool-page__intro-btn {
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: #fff0f5;
+  color: #ff6f9f;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.trip-tool-page__intro-btn:hover {
+  background: #ffe1ec;
+}
+
+.trip-tool-page__intro-btn:focus-visible {
+  outline: 2px solid #ff6f9f;
+  outline-offset: 2px;
+}
