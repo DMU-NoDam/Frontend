@@ -2,10 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { datePlan, placePlan, planList, transport } from '../testing/plan-fixtures'
 import type { RouteInfo } from '../types/plan-types'
 import {
+  TRANSPORT_WATCH_LIMIT,
   applyRouteInfoToPlans,
   applyTransportToPlans,
   findPendingTransportLegs,
+  pendingLegKey,
   pendingLegsSignature,
+  resolveTransportWatch,
+  selectWatchedLegs,
+  transportsToApply,
 } from './plan-transport'
 
 const ROUTE: RouteInfo = {
@@ -57,6 +62,77 @@ describe('findPendingTransportLegs', () => {
     expect(findPendingTransportLegs([])).toEqual([])
     expect(findPendingTransportLegs([datePlan(10, 0, [])])).toEqual([])
     expect(findPendingTransportLegs([datePlan(10, 0, [placePlan(1, 10, 100)])])).toEqual([])
+  })
+})
+
+describe('selectWatchedLegs', () => {
+  it('일정이 아직 없으면(undefined) 빈 목록', () => {
+    expect(selectWatchedLegs(undefined)).toEqual([])
+  })
+
+  it(`앞에서부터 ${TRANSPORT_WATCH_LIMIT}개까지만 고른다`, () => {
+    const plans = Array.from({ length: TRANSPORT_WATCH_LIMIT + 3 }, (_, i) => placePlan(i + 1, 10, (i + 1) * 100))
+
+    const legs = selectWatchedLegs([datePlan(10, 0, plans)])
+
+    expect(legs).toHaveLength(TRANSPORT_WATCH_LIMIT)
+    expect(legs[0].fromPlacePlanId).toBe(1)
+    expect(legs.at(-1)?.fromPlacePlanId).toBe(TRANSPORT_WATCH_LIMIT)
+  })
+})
+
+describe('pendingLegKey', () => {
+  const leg = { datePlanId: 10, datePlanVersion: 2, fromPlacePlanId: 1, toPlacePlanId: 2 }
+
+  it('DatePlan · version · 출발 장소로 구간을 가리킨다', () => {
+    expect(pendingLegKey(leg)).toBe('10:2:1')
+  })
+
+  it('version 이 오르면 다른 키 (새 편집의 응답은 다시 반영한다)', () => {
+    expect(pendingLegKey({ ...leg, datePlanVersion: 3 })).not.toBe(pendingLegKey(leg))
+  })
+})
+
+describe('resolveTransportWatch', () => {
+  const base = { isPending: true, timedOutKey: null, waitKey: 'w1', enabled: true, hasTripId: true }
+
+  it('빈 구간을 기다리는 중이면 폴링한다', () => {
+    expect(resolveTransportWatch(base)).toEqual({ isTimedOut: false, active: true })
+  })
+
+  it('지금 대기의 창이 닫혔으면 시간 초과, 폴링 멈춤', () => {
+    expect(resolveTransportWatch({ ...base, timedOutKey: 'w1' })).toEqual({ isTimedOut: true, active: false })
+  })
+
+  it('이전 대기의 창이 닫힌 것은 지금 대기와 상관없다 (재시도 · 새 편집)', () => {
+    expect(resolveTransportWatch({ ...base, timedOutKey: 'w0' })).toEqual({ isTimedOut: false, active: true })
+  })
+
+  it('기다리는 구간이 없으면 시간 초과도 아니고 폴링도 안 한다', () => {
+    expect(resolveTransportWatch({ ...base, isPending: false, timedOutKey: 'w1' }))
+      .toEqual({ isTimedOut: false, active: false })
+  })
+
+  it('꺼져 있거나 tripId 가 없으면 폴링하지 않는다', () => {
+    expect(resolveTransportWatch({ ...base, enabled: false }).active).toBe(false)
+    expect(resolveTransportWatch({ ...base, hasTripId: false }).active).toBe(false)
+  })
+})
+
+describe('transportsToApply', () => {
+  it('previous 와 next 를 이 순서로 모두 쓴다', () => {
+    const previous = transport(90, 1, 2)
+    const next = transport(91, 2, 3)
+
+    expect(transportsToApply({ placePlanId: 2, previousTransport: previous, nextTransport: next }))
+      .toEqual([previous, next])
+  })
+
+  it('첫 장소의 previous, 마지막 장소의 next 가 없으면 건너뛴다', () => {
+    const next = transport(91, 1, 2)
+
+    expect(transportsToApply({ placePlanId: 1, previousTransport: null, nextTransport: next })).toEqual([next])
+    expect(transportsToApply({ placePlanId: 1, previousTransport: null, nextTransport: null })).toEqual([])
   })
 })
 
