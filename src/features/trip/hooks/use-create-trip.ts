@@ -1,3 +1,4 @@
+import { clearPendingTripForm } from '../lib/pending-trip-storage'
 import { useMutation } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { useNavigate } from 'react-router-dom'
@@ -11,7 +12,7 @@ export const useCreateTrip = () => {
     onError: (error) => {
       if (!isAxiosError(error) || error.response?.data?.code !== '0002') return
       useTripCreationStore.getState().clear()
-      sessionStorage.removeItem('trip_form_pending')
+      clearPendingTripForm()
       navigate('/trips/create', { replace: true, state: { restartTripCreation: true } })
     },
   })

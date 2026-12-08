@@ -7,9 +7,8 @@ import type {
   LatLngLiteral,
   MapsLibrary,
   PolylineInstance,
-  PolylineOptions,
 } from '@/shared/hooks/use-google-map'
-import { sortPlansByOrder } from '../lib/plan-order'
+import { getMapPlansForDay, getTransportEndpoints, routeStyle } from '../lib/route-map-data'
 import type { PlacePlan } from '../types/plan-types'
 import './TripRouteMap.css'
 
@@ -59,16 +58,6 @@ type PolylineGroup = {
 const SEGMENT_FIT_PADDING = { top: 80, right: 60, bottom: 80, left: 60 }
 const ROUTE_BORDER_COLOR = '#3f3f46'
 const ROUTE_BORDER_EXTRA_WEIGHT = 3
-
-const ROUTE_STYLE: Record<string, Pick<PolylineOptions, 'strokeColor' | 'strokeOpacity' | 'strokeWeight'>> = {
-  WALK:  { strokeColor: '#ff5f9a', strokeWeight: 4, strokeOpacity: 0.85 },
-  TRAIN: { strokeColor: '#ff5f9a', strokeWeight: 4, strokeOpacity: 0.85 },
-}
-const DEFAULT_ROUTE_STYLE = { strokeColor: '#ff5f9a', strokeWeight: 4, strokeOpacity: 0.85 }
-
-function routeStyle(method: string): Pick<PolylineOptions, 'strokeColor' | 'strokeOpacity' | 'strokeWeight'> {
-  return ROUTE_STYLE[method] ?? DEFAULT_ROUTE_STYLE
-}
 
 function createPlaceMarkerContent(label: string): HTMLElement {
   const marker = document.createElement('button')
@@ -177,7 +166,7 @@ export function TripRouteMap({
     clearAll()
     window.google?.maps?.event?.trigger(mapInstance, 'resize')
 
-    const plansForDay = sortPlansByOrder(plans.filter((p) => p.date === selectedDate))
+    const plansForDay = getMapPlansForDay(plans, selectedDate)
 
     if (plansForDay.length === 0) return
 
@@ -293,16 +282,10 @@ export function TripRouteMap({
     if (highlightedTransportId == null || !mapInstanceRef.current || !window.google) return
 
     const fitToSegment = async () => {
-      const plansForDay = sortPlansByOrder(
-        plansRef.current.filter((p) => p.date === selectedDateRef.current),
-      )
-
-      const target = plansForDay.find((p) => p.fromTransport?.id === highlightedTransportId)
-      if (!target?.fromTransport) return
-
-      const fromPlan = plansForDay.find((p) => p.id === target.fromTransport!.fromPlacePlanId)
-      const toPlan   = plansForDay.find((p) => p.id === target.fromTransport!.toPlacePlanId)
-      if (!fromPlan || !toPlan || !mapInstanceRef.current) return
+      const plansForDay = getMapPlansForDay(plansRef.current, selectedDateRef.current)
+      const endpoints = getTransportEndpoints(plansForDay, highlightedTransportId)
+      if (!endpoints || !mapInstanceRef.current) return
+      const { fromPlan, toPlan } = endpoints
 
       const importLib = window.google!.maps.importLibrary as (lib: string) => Promise<unknown>
       const coreLib   = await importLib('core') as { LatLngBounds: new () => LatLngBoundsInstance }

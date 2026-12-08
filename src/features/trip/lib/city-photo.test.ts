@@ -18,6 +18,11 @@ function trip(name: string, regionCodes: string[] = []): TripSummary {
 }
 
 describe('getCityPhoto', () => {
+  it.each(['constructor', 'toString', '__proto__', 'hasOwnProperty'])('상속 속성명 %s을 사진 URL로 사용하지 않는다', (code) => {
+    expect(getCityPhoto(trip('도쿄', [code]))).toBeUndefined()
+    expect(getCityPhoto(trip('여행', [code, 'jp-osaka']))).toMatch(/jp-osaka\.jpg$/)
+  })
+
   it('사진이 있는 도시 코드면 그 사진', () => {
     expect(getCityPhoto(trip('여행', ['jp-osaka']))).toMatch(/jp-osaka\.jpg$/)
   })

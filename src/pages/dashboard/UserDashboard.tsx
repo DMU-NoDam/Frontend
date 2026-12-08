@@ -26,11 +26,8 @@ import type { PlacePlan } from '@/features/trip/types/plan-types'
 import type { TripSummary } from '@/features/trip/types/trip-types'
 import { TabBar } from '@/shared/ui/tab-bar/TabBar'
 import { TravelHero } from './TravelHero'
+import { getDashboardToday, selectDashboardDate } from '@/features/trip/lib/dashboard-date'
 import './DashboardPage.css'
-
-function getTodayString(): string {
-  return new Date().toISOString().split('T')[0]
-}
 
 const DESTINATIONS = [
   {
@@ -141,7 +138,7 @@ function ScheduleSheetContent({
         plans={plans}
         isLoading={isLoading}
         isError={isError}
-        initialDate={activeTrip ? getTodayString() : undefined}
+        initialDate={activeTrip ? getDashboardToday() : undefined}
         selectedDate={selectedDate}
         onDateChange={onDateChange}
         onPlaceClick={onPlaceClick}
@@ -248,14 +245,10 @@ export function UserDashboard() {
   // User's explicit date choice (null = use default)
   const [userSelectedDate, setUserSelectedDate] = useState<string | null>(null)
 
-  const selectedDate = useMemo(() => {
-    if (userSelectedDate && tripDates.includes(userSelectedDate)) return userSelectedDate
-    if (activeTrip) {
-      const today = getTodayString()
-      return tripDates.includes(today) ? today : (tripDates[0] ?? null)
-    }
-    return tripDates[0] ?? null
-  }, [userSelectedDate, tripDates, activeTrip])
+  const selectedDate = useMemo(
+    () => selectDashboardDate(tripDates, userSelectedDate, !!activeTrip, getDashboardToday()),
+    [userSelectedDate, tripDates, activeTrip],
+  )
 
   const [focusedPlanId, setFocusedPlanId]           = useState<number | null>(null)
   const [focusedTransportId, setFocusedTransportId] = useState<number | null>(null)

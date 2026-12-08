@@ -59,6 +59,9 @@ describe('tripFormSchema', () => {
   })
 
   describe('인원', () => {
+    it.each([1.5, 2.1, 5.9])('소수 인원 %f명은 제출하지 않는다', (personCount) => {
+      expect(errorOf({ ...VALID, personCount }, 'personCount')).toBeDefined()
+    })
     it.each([1, 6])('%i명은 통과', (personCount) => {
       expect(errorOf({ ...VALID, personCount }, 'personCount')).toBeUndefined()
     })
@@ -73,6 +76,14 @@ describe('tripFormSchema', () => {
   })
 
   describe('날짜', () => {
+    it.each(['startDate', 'endDate'])('%s에 존재하지 않는 날짜를 허용하지 않는다', (field) => {
+      expect(errorOf({ ...VALID, [field]: '2026-12-32' }, field)).toBeDefined()
+    })
+
+    it('윤년의 당일 여행은 유효하다', () => {
+      expect(tripFormSchema.safeParse({ ...VALID, startDate: '2024-02-29', endDate: '2024-02-29' }).success)
+        .toBe(true)
+    })
     it('출발일이 비면 안내', () => {
       expect(errorOf({ ...VALID, startDate: '' }, 'startDate')).toBe('출발일을 선택해 주세요')
     })

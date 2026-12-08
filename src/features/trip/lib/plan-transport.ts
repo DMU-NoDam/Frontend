@@ -1,4 +1,9 @@
-import type { DatePlan, PlanListResponse, Transport } from '../types/plan-types'
+import type {
+  DatePlan,
+  PlacePlanTransport,
+  PlanListResponse,
+  Transport,
+} from '../types/plan-types'
 import { sortPlansByOrder } from './plan-order'
 
 // 일정을 편집하면 끊긴 이동 구간을 백엔드가 비동기로 다시 계산한다(PlacePlanUpdatedEvent ->
@@ -49,10 +54,43 @@ export function findPendingTransportLegs(datePlans: DatePlan[]): PendingTranspor
   return legs
 }
 
+// 지금 지켜볼 구간. 앞에서부터 TRANSPORT_WATCH_LIMIT개만 고른다.
+export function selectWatchedLegs(datePlans: DatePlan[] | undefined): PendingTransportLeg[] {
+  return findPendingTransportLegs(datePlans ?? []).slice(0, TRANSPORT_WATCH_LIMIT)
+}
+
+// 구간 하나를 가리키는 키. 같은 응답을 두 번 반영하지 않으려고 기록할 때 쓴다
+export function pendingLegKey(leg: PendingTransportLeg): string {
+  return `${leg.datePlanId}:${leg.datePlanVersion}:${leg.fromPlacePlanId}`
+}
+
+// 기다리는 창과 폴링 여부.
+// waitKey는 대기 대상(+재시도 횟수)이고, timedOutKey는 창이 닫힌 대기의 waitKey다.
+export function resolveTransportWatch(state: {
+  isPending: boolean
+  timedOutKey: string | null
+  waitKey: string
+  enabled: boolean
+  hasTripId: boolean
+}): { isTimedOut: boolean; active: boolean } {
+  const isTimedOut = state.isPending && state.timedOutKey === state.waitKey
+  const active = state.enabled && state.hasTripId && state.isPending && !isTimedOut
+  return { isTimedOut, active }
+}
+
+// 조회 응답에서 반영할 구간들. previous / next 모두 쓴다 — 어느 쪽이든 "그 구간의 출발
+// 장소"의 fromTransport로 들어가므로(applyTransportToPlans), 앞 구간이 기준 장소에 잘못
+// 붙지 않는다. 첫 장소의 previous와 마지막 장소의 next가 null인 것은 정상이라 그냥 건너뛴다.
+export function transportsToApply(response: PlacePlanTransport): Transport[] {
+  return [response.previousTransport, response.nextTransport].filter(
+    (transport): transport is Transport => transport !== null,
+  )
+}
+
 // 같은 대기 상태인지 비교할 지문. 구간 묶음이 그대로면 기다린 시간도 이어서 센다.
 export function pendingLegsSignature(legs: PendingTransportLeg[]): string {
   return legs
-    .map((leg) => `${leg.datePlanId}:${leg.datePlanVersion}:${leg.fromPlacePlanId}>${leg.toPlacePlanId}`)
+    .map((leg) => `${pendingLegKey(leg)}>${leg.toPlacePlanId}`)
     .join(',')
 }
 

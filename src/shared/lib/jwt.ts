@@ -27,7 +27,9 @@ export const decodeJwtPayload = (token: string): Record<string, unknown> | null 
   if (parts.length !== 3) return null
 
   try {
-    return JSON.parse(decodeBase64Url(parts[1])) as Record<string, unknown>
+    const payload: unknown = JSON.parse(decodeBase64Url(parts[1]))
+    if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) return null
+    return payload as Record<string, unknown>
   } catch {
     return null
   }

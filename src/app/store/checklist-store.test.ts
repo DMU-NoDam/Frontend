@@ -118,6 +118,18 @@ describe('useChecklistStore 동작', () => {
 })
 
 describe('useChecklistStore 저장', () => {
+  it('손상된 저장 state가 action을 덮어쓰지 않고 복원 후에도 편집된다', async () => {
+    local.setItem(KEY, JSON.stringify({ version: 0, state: {
+      itemsByTrip: { broken: null, valid: [{ id: 'a', label: '우산', checked: true }] },
+      toggleItem: 'not-a-function',
+    } }))
+    const { useChecklistStore } = await loadStore()
+    useChecklistStore.getState().toggleItem('valid', 'a')
+    useChecklistStore.getState().toggleItem('broken', 'default-0')
+    expect(useChecklistStore.getState().itemsByTrip.valid[0].checked).toBe(false)
+    expect(useChecklistStore.getState().itemsByTrip.broken[0].checked).toBe(true)
+  })
+
   it('바꾸면 localStorage 에 itemsByTrip 을 저장한다', async () => {
     const { useChecklistStore } = await loadStore()
 

@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import {
+  toDateStr, getDaysInMonth, getFirstDayOfWeek, formatDateDisplay, resolveDateRange,
+} from '@/shared/lib/date-range'
 import './DateRangePicker.css'
 
 type Props = {
@@ -12,36 +15,6 @@ const MONTH_NAMES = [
   '1월', '2월', '3월', '4월', '5월', '6월',
   '7월', '8월', '9월', '10월', '11월', '12월',
 ]
-const DAY_SHORT = ['일', '월', '화', '수', '목', '금', '토']
-
-function toDateStr(year: number, month: number, day: number): string {
-  return `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
-}
-
-function getDaysInMonth(year: number, month: number): number {
-  return new Date(year, month + 1, 0).getDate()
-}
-
-function addDays(dateStr: string, days: number): string {
-  const [y, m, d] = dateStr.split('-').map(Number)
-  const date = new Date(y, m - 1, d)
-  date.setDate(date.getDate() + days)
-  return toDateStr(date.getFullYear(), date.getMonth(), date.getDate())
-}
-
-// Monday-first: Monday=0 … Sunday=6
-function getFirstDayOfWeek(year: number, month: number): number {
-  const day = new Date(year, month, 1).getDay()
-  return (day + 6) % 7
-}
-
-function formatDateDisplay(dateStr: string): string {
-  if (!dateStr) return ''
-  const [y, m, d] = dateStr.split('-').map(Number)
-  const dayName = DAY_SHORT[new Date(y, m - 1, d).getDay()]
-  return `${m}.${String(d).padStart(2, '0')} (${dayName})`
-}
-
 type SelectionState = 'idle' | 'start-picked'
 
 export function DateRangePicker({ startDate, endDate, onChange }: Props) {
@@ -77,10 +50,8 @@ export function DateRangePicker({ startDate, endDate, onChange }: Props) {
       setSelection('start-picked')
       onChange(dateStr, '')
     } else {
-      const rawStart = dateStr < pendingStart ? dateStr : pendingStart
-      const rawEnd = dateStr < pendingStart ? pendingStart : dateStr
-      const maxEnd = addDays(rawStart, 6)
-      onChange(rawStart, rawEnd > maxEnd ? maxEnd : rawEnd)
+      const [start, end] = resolveDateRange(pendingStart, dateStr)
+      onChange(start, end)
       setSelection('idle')
       setPendingStart('')
     }

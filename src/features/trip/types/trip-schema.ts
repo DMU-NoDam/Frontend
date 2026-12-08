@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isCalendarDate } from '@/shared/lib/calendar-date'
 
 const placeSelectionSchema = z.object({
   id: z.string(),
@@ -19,9 +20,12 @@ export const tripFormSchema = z
       .array(z.string())
       .min(1, '도시를 1개 이상 선택해 주세요')
       .max(2, '도시는 최대 2개까지 선택할 수 있어요'),
-    startDate: z.string().min(1, '출발일을 선택해 주세요'),
-    endDate: z.string().min(1, '귀국일을 선택해 주세요'),
-    personCount: z.number().min(1, '인원은 1명 이상이어야 해요').max(6, '인원은 최대 6명이에요'),
+    startDate: z.string().min(1, '출발일을 선택해 주세요')
+      .refine((value) => !value || isCalendarDate(value), '올바른 출발일을 선택해 주세요'),
+    endDate: z.string().min(1, '귀국일을 선택해 주세요')
+      .refine((value) => !value || isCalendarDate(value), '올바른 귀국일을 선택해 주세요'),
+    personCount: z.number().int('인원은 정수로 입력해 주세요')
+      .min(1, '인원은 1명 이상이어야 해요').max(6, '인원은 최대 6명이에요'),
     scheduleType: z.enum(['TIGHT', 'NORMAL', 'LOOSE']).optional(),
     priceType: z.enum(['CHEEP', 'NORMAL', 'LUXURY']).optional(),
     hotel: z.array(placeSelectionSchema),
