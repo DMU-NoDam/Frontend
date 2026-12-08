@@ -4,10 +4,12 @@ import { planApi } from '../api/plan-api'
 import {
   TRANSPORT_POLL_INTERVAL_MS,
   TRANSPORT_POLL_WINDOW_MS,
-  TRANSPORT_WATCH_LIMIT,
   applyTransportToPlans,
-  findPendingTransportLegs,
+  pendingLegKey,
   pendingLegsSignature,
+  resolveTransportWatch,
+  selectWatchedLegs,
+  transportsToApply,
 } from '../lib/plan-transport'
 import { tripKeys } from '../query/trip-keys'
 import type { DatePlan, PlanListResponse } from '../types/plan-types'
@@ -33,10 +35,7 @@ type Result = {
 export function usePendingTransportWatch({ tripId, datePlans, enabled }: Options): Result {
   const queryClient = useQueryClient()
 
-  const legs = useMemo(
-    () => findPendingTransportLegs(datePlans ?? []).slice(0, TRANSPORT_WATCH_LIMIT),
-    [datePlans],
-  )
+  const legs = useMemo(() => selectWatchedLegs(datePlans), [datePlans])
   const legsKey = useMemo(() => pendingLegsSignature(legs), [legs])
 
   const [retrySeq, setRetrySeq] = useState(0)
@@ -56,8 +55,13 @@ export function usePendingTransportWatch({ tripId, datePlans, enabled }: Options
     return () => clearTimeout(timer)
   }, [isPending, waitKey])
 
-  const isTimedOut = isPending && timedOutKey === waitKey
-  const active = enabled && Boolean(tripId) && isPending && !isTimedOut
+  const { isTimedOut, active } = resolveTransportWatch({
+    isPending,
+    timedOutKey,
+    waitKey,
+    enabled,
+    hasTripId: Boolean(tripId),
+  })
 
   const results = useQueries({
     queries: legs.map((leg) => ({
@@ -94,16 +98,11 @@ export function usePendingTransportWatch({ tripId, datePlans, enabled }: Options
       const leg = legs[index]
       if (!leg || !result.data || result.dataUpdatedAt === 0) return
 
-      const appliedKey = `${leg.datePlanId}:${leg.datePlanVersion}:${leg.fromPlacePlanId}`
+      const appliedKey = pendingLegKey(leg)
       if (appliedAtRef.current.get(appliedKey) === result.dataUpdatedAt) return
       appliedAtRef.current.set(appliedKey, result.dataUpdatedAt)
 
-      // previous / next 모두 쓴다. 어느 쪽이든 "그 구간의 출발 장소"의 fromTransport로
-      // 들어가므로(applyTransportToPlans), 앞 구간이 기준 장소에 잘못 붙지 않는다.
-      // 첫 장소의 previous와 마지막 장소의 next가 null인 것은 정상이라 그냥 건너뛴다.
-      for (const transport of [result.data.previousTransport, result.data.nextTransport]) {
-        if (!transport) continue
-
+      for (const transport of transportsToApply(result.data)) {
         queryClient.setQueryData<PlanListResponse>(tripKeys.plans(tripId), (old) =>
           old ? applyTransportToPlans(old, leg, transport) : old,
         )
